@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quiz — Connais-tu tes droits au travail ?</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --noir: #0d0d0d;
+    --blanc: #f5f0e8;
+    --rouge: #e63a2e;
+    --vert: #2ab87a;
+    --jaune: #f5c842;
+    --gris: #1e1e1e;
+    --gris-clair: #2e2e2e;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--noir);
+    color: var(--blanc);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ─── NOISE OVERLAY ─── */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 999;
+  }
+
+  /* ─── SCREEN SYSTEM ─── */
+  .screen { display: none; }
+  .screen.active { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; padding: 2rem; }
+
+  /* ─── INTRO ─── */
+  #intro {
+    text-align: center;
+    position: relative;
+  }
+
+  .badge {
+    display: inline-block;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.7rem;
+    font-weight: 500;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--jaune);
+    border: 1px solid var(--jaune);
+    padding: 0.35rem 1rem;
+    border-radius: 100px;
+    margin-bottom: 2rem;
+    animation: fadeUp 0.6s ease both;
+  }
+
+  h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(2.8rem, 8vw, 5.5rem);
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -0.03em;
+    margin-bottom: 1.5rem;
+    animation: fadeUp 0.6s 0.15s ease both;
+  }
+
+  h1 em {
+    font-style: normal;
+    color: var(--jaune);
+    display: block;
+  }
+
+  .intro-desc {
+    font-size: 1.05rem;
+    font-weight: 300;
+    color: #aaa;
+    max-width: 500px;
+    line-height: 1.7;
+    margin: 0 auto 2.5rem;
+    animation: fadeUp 0.6s 0.25s ease both;
+  }
+
+  .btn-start {
+    font-family: 'Syne', sans-serif;
+    font-size: 1rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    background: var(--jaune);
+    color: var(--noir);
+    border: none;
+    padding: 1.1rem 3rem;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.15s;
+    animation: fadeUp 0.6s 0.35s ease both;
+  }
+
+  .btn-start:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 12px 40px rgba(245,200,66,0.3);
+  }
+
+  .deco-grid {
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(255,255,255,0.02) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.02) 1px, transparent 1px);
+    background-size: 60px 60px;
+    pointer-events: none;
+  }
+
+  /* ─── QUIZ ─── */
+  #quiz {
+    width: 100%;
+    max-width: 680px;
+    margin: 0 auto;
+    align-items: stretch;
+  }
+
+  .progress-bar-wrap {
+    width: 100%;
+    height: 3px;
+    background: var(--gris-clair);
+    border-radius: 10px;
+    margin-bottom: 3rem;
+    overflow: hidden;
+  }
+
+  .progress-bar-fill {
+    height: 100%;
+    background: var(--jaune);
+    border-radius: 10px;
+    transition: width 0.5s ease;
+  }
+
+  .q-counter {
+    font-size: 0.75rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: #666;
+    margin-bottom: 0.8rem;
+    font-weight: 500;
+  }
+
+  .q-text {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(1.3rem, 3.5vw, 1.9rem);
+    font-weight: 700;
+    line-height: 1.25;
+    margin-bottom: 2.5rem;
+    animation: fadeUp 0.4s ease both;
+  }
+
+  .options {
+    display: grid;
+    gap: 0.9rem;
+    margin-bottom: 2rem;
+  }
+
+  .opt {
+    background: var(--gris);
+    border: 1.5px solid #333;
+    color: var(--blanc);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.98rem;
+    font-weight: 400;
+    padding: 1.1rem 1.4rem;
+    border-radius: 6px;
+    cursor: pointer;
+    text-align: left;
+    transition: border-color 0.2s, background 0.2s, transform 0.15s;
+    animation: fadeUp 0.4s ease both;
+  }
+
+  .opt:nth-child(1) { animation-delay: 0.05s; }
+  .opt:nth-child(2) { animation-delay: 0.1s; }
+  .opt:nth-child(3) { animation-delay: 0.15s; }
+
+  .opt:hover:not(:disabled) {
+    border-color: var(--jaune);
+    background: #1a1a1a;
+    transform: translateX(6px);
+  }
+
+  .opt.correct {
+    background: rgba(42,184,122,0.15);
+    border-color: var(--vert);
+    color: var(--vert);
+    font-weight: 500;
+  }
+
+  .opt.wrong {
+    background: rgba(230,58,46,0.12);
+    border-color: var(--rouge);
+    color: var(--rouge);
+  }
+
+  .opt:disabled { cursor: default; }
+
+  /* ─── FEEDBACK ─── */
+  .feedback {
+    background: var(--gris);
+    border-left: 3px solid var(--vert);
+    padding: 1.2rem 1.4rem;
+    border-radius: 0 6px 6px 0;
+    margin-bottom: 1.5rem;
+    display: none;
+    animation: fadeUp 0.3s ease both;
+  }
+
+  .feedback.wrong { border-left-color: var(--rouge); }
+
+  .feedback-verdict {
+    font-family: 'Syne', sans-serif;
+    font-size: 0.85rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 0.5rem;
+  }
+
+  .feedback-verdict.correct-v { color: var(--vert); }
+  .feedback-verdict.wrong-v { color: var(--rouge); }
+
+  .feedback-text {
+    font-size: 0.93rem;
+    font-weight: 300;
+    line-height: 1.6;
+    color: #ccc;
+  }
+
+  .feedback-law {
+    display: inline-block;
+    margin-top: 0.6rem;
+    font-size: 0.78rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--jaune);
+    font-weight: 500;
+  }
+
+  .btn-next {
+    font-family: 'Syne', sans-serif;
+    font-size: 0.9rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    background: transparent;
+    color: var(--blanc);
+    border: 1.5px solid #444;
+    padding: 0.9rem 2.2rem;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: border-color 0.2s, color 0.2s;
+    display: none;
+    align-self: flex-end;
+  }
+
+  .btn-next:hover {
+    border-color: var(--jaune);
+    color: var(--jaune);
+  }
+
+  /* ─── RESULTS ─── */
+  #results {
+    text-align: center;
+    max-width: 600px;
+  }
+
+  .score-ring {
+    width: 160px;
+    height: 160px;
+    border-radius: 50%;
+    border: 4px solid var(--gris-clair);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 2.5rem;
+    position: relative;
+    animation: popIn 0.5s ease both;
+  }
+
+  .score-ring svg {
+    position: absolute;
+    inset: -4px;
+    width: calc(100% + 8px);
+    height: calc(100% + 8px);
+    transform: rotate(-90deg);
+  }
+
+  .score-ring circle {
+    fill: none;
+    stroke-width: 4;
+    stroke-linecap: round;
+  }
+
+  .score-num {
+    font-family: 'Syne', sans-serif;
+    font-size: 3rem;
+    font-weight: 800;
+    line-height: 1;
+  }
+
+  .score-label {
+    font-size: 0.75rem;
+    color: #777;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .result-title {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(1.8rem, 5vw, 2.8rem);
+    font-weight: 800;
+    margin-bottom: 1rem;
+    animation: fadeUp 0.5s 0.2s ease both;
+  }
+
+  .result-msg {
+    font-size: 1rem;
+    font-weight: 300;
+    color: #aaa;
+    line-height: 1.7;
+    max-width: 440px;
+    margin: 0 auto 2.5rem;
+    animation: fadeUp 0.5s 0.3s ease both;
+  }
+
+  .btn-retry {
+    font-family: 'Syne', sans-serif;
+    font-size: 0.9rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    background: var(--jaune);
+    color: var(--noir);
+    border: none;
+    padding: 1rem 2.5rem;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: transform 0.15s;
+    animation: fadeUp 0.5s 0.4s ease both;
+  }
+
+  .btn-retry:hover { transform: translateY(-2px); }
+
+  /* ─── REVIEW ─── */
+  .review-list {
+    width: 100%;
+    max-width: 680px;
+    margin-top: 2rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    animation: fadeUp 0.5s 0.5s ease both;
+  }
+
+  .review-item {
+    background: var(--gris);
+    border-radius: 6px;
+    padding: 1.2rem 1.4rem;
+    text-align: left;
+    border-left: 3px solid var(--vert);
+  }
+
+  .review-item.wrong { border-left-color: var(--rouge); }
+
+  .review-q {
+    font-family: 'Syne', sans-serif;
+    font-size: 0.95rem;
+    font-weight: 700;
+    margin-bottom: 0.4rem;
+  }
+
+  .review-ans {
+    font-size: 0.88rem;
+    color: #999;
+    font-weight: 300;
+  }
+
+  /* ─── ANIMATIONS ─── */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes popIn {
+    from { opacity: 0; transform: scale(0.7); }
+    to { opacity: 1; transform: scale(1); }
+  }
+</style>
+</head>
+<body>
+<div class="deco-grid"></div>
+
+<!-- ─── INTRO ─── -->
+<div id="intro" class="screen active">
+  <span class="badge">Droit du travail · MP09</span>
+  <h1>Connais-tu <em>tes droits</em> au travail ?</h1>
+  <p class="intro-desc">8 situations concrètes. Légal ou illégal ? Teste tes connaissances sur la discrimination, le harcèlement et les sanctions.</p>
+  <button class="btn-start" onclick="startQuiz()">Commencer le quiz →</button>
+</div>
+
+<!-- ─── QUIZ ─── -->
+<div id="quiz" class="screen">
+  <div class="progress-bar-wrap">
+    <div class="progress-bar-fill" id="progressBar" style="width:0%"></div>
+  </div>
+  <div class="q-counter" id="qCounter">Question 1 / 8</div>
+  <div class="q-text" id="qText"></div>
+  <div class="options" id="options"></div>
+  <div class="feedback" id="feedback">
+    <div class="feedback-verdict" id="feedbackVerdict"></div>
+    <div class="feedback-text" id="feedbackText"></div>
+    <span class="feedback-law" id="feedbackLaw"></span>
+  </div>
+  <button class="btn-next" id="btnNext" onclick="nextQuestion()">Question suivante →</button>
+</div>
+
+<!-- ─── RESULTS ─── -->
+<div id="results" class="screen">
+  <div class="score-ring" id="scoreRing">
+    <svg viewBox="0 0 168 168">
+      <circle cx="84" cy="84" r="78" stroke="#2e2e2e"/>
+      <circle id="scoreArc" cx="84" cy="84" r="78" stroke="#f5c842" stroke-dasharray="490" stroke-dashoffset="490"/>
+    </svg>
+    <div class="score-num" id="scoreNum">0</div>
+    <div class="score-label">/ 8</div>
+  </div>
+  <div class="result-title" id="resultTitle"></div>
+  <div class="result-msg" id="resultMsg"></div>
+  <button class="btn-retry" onclick="restartQuiz()">Recommencer</button>
+  <div class="review-list" id="reviewList"></div>
+</div>
+
+<script>
+const questions = [
+  {
+    q: "Un recruteur refuse un candidat uniquement à cause de son âge. Est-ce légal ?",
+    opts: ["Oui, l'entreprise choisit librement", "Non, c'est une discrimination", "Ça dépend du poste"],
+    correct: 1,
+    explication: "Refuser un candidat en raison de son âge constitue une discrimination prohibée par le Code du travail.",
+    loi: "Article L1132-1"
+  },
+  {
+    q: "Un manager répète chaque semaine des humiliations et insultes envers un salarié. Est-ce une infraction ?",
+    opts: ["Non, c'est du management", "Oui, c'est du harcèlement moral", "Seulement si c'est écrit"],
+    correct: 1,
+    explication: "Le harcèlement moral se définit par des agissements répétés ayant pour effet une dégradation des conditions de travail.",
+    loi: "Article L1152-1"
+  },
+  {
+    q: "Un salarié peut-il être sanctionné pour avoir dénoncé un harcèlement ?",
+    opts: ["Oui, si la dénonciation est fausse", "Non, jamais", "Oui, si ça perturbe l'équipe"],
+    correct: 0,
+    explication: "La dénonciation de bonne foi d'un harcèlement est protégée. Une sanction n'est possible qu'en cas de mauvaise foi avérée (dénonciation mensongère).",
+    loi: "Article L1152-3"
+  },
+  {
+    q: "Un employeur peut-il demander à une candidate si elle est enceinte lors d'un entretien ?",
+    opts: ["Oui, pour anticiper les absences", "Non, c'est interdit", "Oui si le poste est physique"],
+    correct: 1,
+    explication: "Les questions sur la grossesse sont interdites lors du recrutement car elles constituent une discrimination fondée sur le sexe.",
+    loi: "Article L1225-1 & L1132-1"
+  },
+  {
+    q: "Un employeur impose 60h/semaine sans accord collectif ni compensation. Est-ce légal ?",
+    opts: ["Oui, en cas de surcroît d'activité", "Non, ça dépasse la durée maximale légale", "Oui si le salarié accepte"],
+    correct: 1,
+    explication: "La durée maximale hebdomadaire est de 48h (ou 44h en moyenne sur 12 semaines), sauf dérogation encadrée.",
+    loi: "Article L3121-20"
+  },
+  {
+    q: "Un salarié reçoit des messages à caractère sexuel de son supérieur. Peut-il porter plainte ?",
+    opts: ["Non, si rien de physique", "Oui, c'est du harcèlement sexuel", "Seulement avec des témoins"],
+    correct: 1,
+    explication: "Le harcèlement sexuel inclut tout propos ou comportement à connotation sexuelle non désiré, qu'il soit physique ou non.",
+    loi: "Article L1153-1"
+  },
+  {
+    q: "Un employeur licencie un salarié sans motif réel et sérieux. Quelles conséquences ?",
+    opts: ["Aucune, c'est son droit", "Le licenciement peut être requalifié en sans-cause réelle", "Le salarié perd ses droits au chômage"],
+    correct: 1,
+    explication: "Tout licenciement doit reposer sur un motif réel et sérieux. Sans cela, le salarié peut saisir les prud'hommes et obtenir des indemnités.",
+    loi: "Article L1232-1"
+  },
+  {
+    q: "Un employeur peut-il consulter le compte Facebook privé d'un salarié à son insu ?",
+    opts: ["Oui, tout est public sur internet", "Non, c'est une atteinte à la vie privée", "Oui si c'est pendant les heures de travail"],
+    correct: 1,
+    explication: "La vie privée du salarié est protégée, même sur internet. Une surveillance à l'insu du salarié est illicite sans information préalable.",
+    loi: "Article L1121-1 & Règlement RGPD"
+  }
+];
+
+let current = 0;
+let score = 0;
+let userAnswers = [];
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function startQuiz() {
+  current = 0; score = 0; userAnswers = [];
+  showScreen('quiz');
+  renderQuestion();
+}
+
+function renderQuestion() {
+  const q = questions[current];
+  document.getElementById('qCounter').textContent = `Question ${current + 1} / ${questions.length}`;
+  document.getElementById('progressBar').style.width = `${(current / questions.length) * 100}%`;
+
+  const qText = document.getElementById('qText');
+  qText.style.animation = 'none';
+  qText.offsetHeight;
+  qText.style.animation = '';
+  qText.textContent = q.q;
+
+  const optsEl = document.getElementById('options');
+  optsEl.innerHTML = '';
+  q.opts.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'opt';
+    btn.textContent = opt;
+    btn.onclick = () => selectAnswer(i);
+    btn.style.animationDelay = `${i * 0.05}s`;
+    optsEl.appendChild(btn);
+  });
+
+  document.getElementById('feedback').style.display = 'none';
+  document.getElementById('btnNext').style.display = 'none';
+}
+
+function selectAnswer(idx) {
+  const q = questions[current];
+  const btns = document.querySelectorAll('.opt');
+  btns.forEach(b => b.disabled = true);
+
+  const isCorrect = idx === q.correct;
+  btns[idx].classList.add(isCorrect ? 'correct' : 'wrong');
+  if (!isCorrect) btns[q.correct].classList.add('correct');
+
+  if (isCorrect) score++;
+  userAnswers.push({ q: q.q, correct: isCorrect, correctOpt: q.opts[q.correct] });
+
+  const fb = document.getElementById('feedback');
+  const verdict = document.getElementById('feedbackVerdict');
+  const text = document.getElementById('feedbackText');
+  const law = document.getElementById('feedbackLaw');
+
+  fb.style.display = 'block';
+  fb.className = `feedback${isCorrect ? '' : ' wrong'}`;
+  verdict.textContent = isCorrect ? '✓ Bonne réponse !' : '✗ Mauvaise réponse';
+  verdict.className = `feedback-verdict ${isCorrect ? 'correct-v' : 'wrong-v'}`;
+  text.textContent = q.explication;
+  law.textContent = q.loi;
+
+  const btnNext = document.getElementById('btnNext');
+  btnNext.style.display = 'flex';
+  btnNext.textContent = current < questions.length - 1 ? 'Question suivante →' : 'Voir mes résultats →';
+}
+
+function nextQuestion() {
+  current++;
+  if (current < questions.length) {
+    renderQuestion();
+  } else {
+    showResults();
+  }
+}
+
+function showResults() {
+  showScreen('results');
+  const pct = score / questions.length;
+  document.getElementById('scoreNum').textContent = score;
+
+  // Arc SVG
+  const circ = 2 * Math.PI * 78;
+  const offset = circ - (circ * pct);
+  setTimeout(() => {
+    document.getElementById('scoreArc').style.transition = 'stroke-dashoffset 1s ease';
+    document.getElementById('scoreArc').style.strokeDashoffset = offset;
+  }, 200);
+
+  const scoreArc = document.getElementById('scoreArc');
+  if (pct >= 0.75) scoreArc.style.stroke = '#2ab87a';
+  else if (pct >= 0.5) scoreArc.style.stroke = '#f5c842';
+  else scoreArc.style.stroke = '#e63a2e';
+
+  let title, msg;
+  if (score === 8) {
+    title = "Parfait ! 🏆"; msg = "Tu maîtrises parfaitement tes droits au travail. Tu peux aider tes collègues !";
+  } else if (score >= 6) {
+    title = "Très bien ! 💪"; msg = "Tu connais bien le droit du travail. Quelques points à affiner mais tu es sur la bonne voie.";
+  } else if (score >= 4) {
+    title = "Pas mal 📚"; msg = "Des bases solides, mais certaines situations te sont encore floues. Consulte un représentant du personnel.";
+  } else {
+    title = "À approfondir 🔍"; msg = "Le droit du travail est complexe. N'hésite pas à te rapprocher des RH ou d'un syndicat pour mieux connaître tes droits.";
+  }
+
+  document.getElementById('resultTitle').textContent = title;
+  document.getElementById('resultMsg').textContent = msg;
+
+  const reviewList = document.getElementById('reviewList');
+  reviewList.innerHTML = '';
+  userAnswers.forEach((a, i) => {
+    const div = document.createElement('div');
+    div.className = `review-item${a.correct ? '' : ' wrong'}`;
+    div.innerHTML = `<div class="review-q">${i+1}. ${a.q}</div><div class="review-ans">${a.correct ? '✓ Correct' : `✗ Réponse : ${a.correctOpt}`}</div>`;
+    reviewList.appendChild(div);
+  });
+}
+
+function restartQuiz() { startQuiz(); }
+</script>
+</body>
+</html>
